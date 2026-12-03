@@ -351,7 +351,7 @@ int main(int argc, char** argv) {
 
     // We do this here as debugging is only completely initialized here
     char prog_path[PATH_MAX] = "";
-    strncpy(prog_path, argv[0], PATH_MAX); 
+    snprintf(prog_path, PATH_MAX, "%s", argv[0]);
     char *my_name = basename(prog_path);
     if ( strncmp(my_name, NAME_MANAGER_MODE, PATH_MAX) == 0 ) {
         slog(SLOG_INFO, "We are called as %s - setting manager-mode", NAME_MANAGER_MODE);

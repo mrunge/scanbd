@@ -132,8 +132,8 @@ hp5590_init_libusb (void)
 {
        libusb_device_t* devices;
 
-       libusb_handle = libusb_init ();
-       devices = libusb_get_devices (libusb_handle);
+       libusb_handle = scanbd_libusb_init ();
+       devices = scanbd_libusb_get_devices (libusb_handle);
        hp5590_scan_devices (devices);
        return 0;
 }
@@ -144,7 +144,7 @@ hp5590_flush (scanner_t* scanner)
        switch (scanner->connection)
        {
                case CONNECTION_LIBUSB:
-                       libusb_flush ((libusb_device_t*) scanner->internal_dev_ptr);
+                       scanbd_libusb_flush ((libusb_device_t*) scanner->internal_dev_ptr);
                        break;
        }
 }
@@ -171,8 +171,8 @@ scanbtnd_rescan (void)
 
        hp5590_detach_scanners ();
        hp5590_scanners = NULL;
-       libusb_rescan (libusb_handle);
-       devices = libusb_get_devices (libusb_handle);
+       scanbd_libusb_rescan (libusb_handle);
+       devices = scanbd_libusb_get_devices (libusb_handle);
        hp5590_scan_devices (devices);
 
        return 0;
@@ -198,9 +198,9 @@ scanbtnd_open (scanner_t* scanner)
                        /* if devices have been added/removed, return -ENODEV to
                         * make scanbuttond update its device list
                         */
-                       if (libusb_get_changed_device_count () != 0)
+                       if (scanbd_libusb_get_changed_device_count () != 0)
                                return -ENODEV;
-                       result = libusb_open ((libusb_device_t*) scanner->internal_dev_ptr);
+                       result = scanbd_libusb_open ((libusb_device_t*) scanner->internal_dev_ptr);
                        break;
        }
 
@@ -221,7 +221,7 @@ scanbtnd_close(scanner_t* scanner)
        switch (scanner->connection)
        {
                case CONNECTION_LIBUSB:
-                       result = libusb_close ((libusb_device_t*) scanner->internal_dev_ptr);
+                       result = scanbd_libusb_close ((libusb_device_t*) scanner->internal_dev_ptr);
                        break;
        }
 
@@ -233,8 +233,8 @@ scanbtnd_close(scanner_t* scanner)
 
 /* Taken from sane-backends/include/sane/sanei_usb.h */
 
-#define USB_DIR_OUT                    0x00
-#define USB_DIR_IN                     0x80
+#define SCANBD_USB_DIR_OUT                    0x00
+#define SCANBD_USB_DIR_IN                     0x80
 
 /* Taken from sane-backends/backends/hp5590_cmds.c */
 
@@ -282,8 +282,8 @@ hp5590_get_ack (scanner_t *scanner)
        int                     ret;
 
        /* Check if USB-in-USB operation was accepted */
-       ret = libusb_control_msg ((libusb_device_t *) scanner->internal_dev_ptr,
-                                                         USB_DIR_IN | USB_TYPE_VENDOR,
+       ret = scanbd_libusb_control_msg ((libusb_device_t *) scanner->internal_dev_ptr,
+                                                         SCANBD_USB_DIR_IN | SCANBD_USB_TYPE_VENDOR,
                                                          0x0c, 0x8e, 0x20,
                                                          &status, sizeof (status));
        if (ret <= 0)
@@ -316,7 +316,7 @@ hp5590_control_msg (scanner_t *scanner,
        u_int8_t                                                response;
 
        /* IN (read) operation will be performed */
-       if (requesttype & USB_DIR_IN)
+       if (requesttype & SCANBD_USB_DIR_IN)
        {
                /* Prepare USB-in-USB control message */
                memset (&ctrl, 0, sizeof (ctrl));
@@ -327,8 +327,8 @@ hp5590_control_msg (scanner_t *scanner,
                ctrl.wLength = size;
 
                /* Send USB-in-USB control message */
-               ret = libusb_control_msg ((libusb_device_t *) scanner->internal_dev_ptr,
-                                                                 USB_DIR_OUT | USB_TYPE_VENDOR,
+               ret = scanbd_libusb_control_msg ((libusb_device_t *) scanner->internal_dev_ptr,
+                                                                 SCANBD_USB_DIR_OUT | SCANBD_USB_TYPE_VENDOR,
                                                                  0x04, 0x8f, 0x00,
                                                                  (unsigned char *) &ctrl, sizeof (ctrl));
                if (ret <= 0)
@@ -352,8 +352,8 @@ hp5590_control_msg (scanner_t *scanner,
                                next_packet_size = len;
 
                        /* Read USB-in-USB data */
-                       ret = libusb_control_msg ((libusb_device_t *) scanner->internal_dev_ptr,
-                                                                         USB_DIR_IN | USB_TYPE_VENDOR,
+                       ret = scanbd_libusb_control_msg ((libusb_device_t *) scanner->internal_dev_ptr,
+                                                                         SCANBD_USB_DIR_IN | SCANBD_USB_TYPE_VENDOR,
                                                                          core_flags & CORE_DATA ? 0x0c : 0x04,
                                                                          0x90, 0x00,
                                                                          ptr, next_packet_size);
@@ -369,8 +369,8 @@ hp5590_control_msg (scanner_t *scanner,
 
                /* Confirm data reception */
                ack = 0;
-               ret = libusb_control_msg ((libusb_device_t *) scanner->internal_dev_ptr,
-                                                                 USB_DIR_OUT | USB_TYPE_VENDOR,
+               ret = scanbd_libusb_control_msg ((libusb_device_t *) scanner->internal_dev_ptr,
+                                                                 SCANBD_USB_DIR_OUT | SCANBD_USB_TYPE_VENDOR,
                                                                  0x0c, 0x8f, 0x00,
                                                                  &ack, sizeof (ack));
                if (ret <= 0)
@@ -385,7 +385,7 @@ hp5590_control_msg (scanner_t *scanner,
        }
 
        /* OUT (write) operation will be performed */
-       if (!(requesttype & USB_DIR_IN))
+       if (!(requesttype & SCANBD_USB_DIR_IN))
        {
                /* Prepare USB-in-USB control message */
                memset (&ctrl, 0, sizeof (ctrl));
@@ -396,8 +396,8 @@ hp5590_control_msg (scanner_t *scanner,
                ctrl.wLength = size;
 
                /* Send USB-in-USB control message */
-               ret = libusb_control_msg ((libusb_device_t *) scanner->internal_dev_ptr,
-                                                                 USB_DIR_OUT | USB_TYPE_VENDOR,
+               ret = scanbd_libusb_control_msg ((libusb_device_t *) scanner->internal_dev_ptr,
+                                                                 SCANBD_USB_DIR_OUT | SCANBD_USB_TYPE_VENDOR,
                                                                  0x04, 0x8f, 0x00,
                                                                  (unsigned char *) &ctrl, sizeof (ctrl));
                if (ret <= 0)
@@ -421,8 +421,8 @@ hp5590_control_msg (scanner_t *scanner,
                                next_packet_size = len;
 
                        /* Send USB-in-USB data */
-                       ret = libusb_control_msg ((libusb_device_t *) scanner->internal_dev_ptr,
-                                                                         USB_DIR_OUT | USB_TYPE_VENDOR,
+                       ret = scanbd_libusb_control_msg ((libusb_device_t *) scanner->internal_dev_ptr,
+                                                                         SCANBD_USB_DIR_OUT | SCANBD_USB_TYPE_VENDOR,
                                                                          core_flags & CORE_DATA ? 0x04 : 0x0c,
                                                                          0x8f, 0x00, ptr, next_packet_size);
                        if (ret <= 0)
@@ -452,8 +452,8 @@ hp5590_control_msg (scanner_t *scanner,
                }
 
                /* Getting  response after data transmission */
-               ret = libusb_control_msg ((libusb_device_t *) scanner->internal_dev_ptr,
-                                                                 USB_DIR_IN | USB_TYPE_VENDOR,
+               ret = scanbd_libusb_control_msg ((libusb_device_t *) scanner->internal_dev_ptr,
+                                                                 SCANBD_USB_DIR_IN | SCANBD_USB_TYPE_VENDOR,
                                                                  0x0c, 0x90, 0x00,
                                                                  &response, sizeof (response));
                if (ret <= 0)
@@ -485,7 +485,7 @@ hp5590_verify_last_cmd (scanner_t *scanner, unsigned int cmd)
 
        /* Read last command along with CORE status */
        ret = hp5590_control_msg (scanner,
-                                                         USB_DIR_IN,
+                                                         SCANBD_USB_DIR_IN,
                                                          0x04, 0xc5, 0x00,
                                                          (unsigned char *) &verify_cmd,
                                                          sizeof (verify_cmd), CORE_NONE);
@@ -517,7 +517,7 @@ hp5590_cmd (scanner_t *scanner, unsigned int flags,
        int ret;
 
        ret = hp5590_control_msg (scanner,
-                                                         flags & CMD_IN ? USB_DIR_IN : USB_DIR_OUT,
+                                                         flags & CMD_IN ? SCANBD_USB_DIR_IN : SCANBD_USB_DIR_OUT,
                                                          0x04, cmd, 0x00, data, size, core_flags);
        if (ret != 0)
                return ret;
@@ -581,6 +581,6 @@ scanbtnd_exit (void)
 {
        syslog (LOG_INFO, "hp5590-backend: exit");
        hp5590_detach_scanners ();
-       libusb_exit (libusb_handle);
+       scanbd_libusb_exit (libusb_handle);
        return 0;
 }

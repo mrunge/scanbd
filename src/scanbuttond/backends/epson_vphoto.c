@@ -118,8 +118,8 @@ int epsonvp_init_libusb(void)
 {
 	libusb_device_t* devices;
 
-	libusb_handle = libusb_init();
-	devices = libusb_get_devices(libusb_handle);
+	libusb_handle = scanbd_libusb_init();
+	devices = scanbd_libusb_get_devices(libusb_handle);
 	epsonvp_scan_devices(devices);
 	return 0;
 }
@@ -146,8 +146,8 @@ int scanbtnd_rescan(void)
 
 	epsonvp_detach_scanners();
 	epsonvp_scanners = NULL;
-	libusb_rescan(libusb_handle);
-	devices = libusb_get_devices(libusb_handle);
+	scanbd_libusb_rescan(libusb_handle);
+	devices = scanbd_libusb_get_devices(libusb_handle);
 	epsonvp_scan_devices(devices);
 	return 0;
 }
@@ -168,9 +168,9 @@ int scanbtnd_open(scanner_t* scanner)
 		case CONNECTION_LIBUSB:
 			// if devices have been added/removed, return -ENODEV to
 			// make scanbuttond update its device list
-			if (libusb_get_changed_device_count() != 0)
+			if (scanbd_libusb_get_changed_device_count() != 0)
 				return -ENODEV;
-			result = libusb_open((libusb_device_t*)scanner->internal_dev_ptr);
+			result = scanbd_libusb_open((libusb_device_t*)scanner->internal_dev_ptr);
 			break;
 	}
 	if (result == 0)
@@ -186,7 +186,7 @@ int scanbtnd_close(scanner_t* scanner)
 		return -EINVAL;
 	switch (scanner->connection) {
 		case CONNECTION_LIBUSB:
-			result = libusb_close((libusb_device_t*)scanner->internal_dev_ptr);
+			result = scanbd_libusb_close((libusb_device_t*)scanner->internal_dev_ptr);
 			break;
 	}
 	if (result == 0)
@@ -199,7 +199,7 @@ int epsonvp_read(scanner_t* scanner, void* buffer, int bytecount)
 {
 	switch (scanner->connection) {
 		case CONNECTION_LIBUSB:
-			return libusb_read((libusb_device_t*)scanner->internal_dev_ptr, 
+			return scanbd_libusb_read((libusb_device_t*)scanner->internal_dev_ptr, 
 				buffer, bytecount);
 			break;
 	}
@@ -211,7 +211,7 @@ int epsonvp_write(scanner_t* scanner, void* buffer, int bytecount)
 {
 	switch (scanner->connection) {
 		case CONNECTION_LIBUSB:
-			return libusb_write((libusb_device_t*)scanner->internal_dev_ptr, 
+			return scanbd_libusb_write((libusb_device_t*)scanner->internal_dev_ptr, 
 				buffer, bytecount);
 			break;
 	}
@@ -223,7 +223,7 @@ void epsonvp_flush(scanner_t* scanner)
 {
 	switch (scanner->connection) {
 		case CONNECTION_LIBUSB:
-			libusb_flush((libusb_device_t*)scanner->internal_dev_ptr);
+			scanbd_libusb_flush((libusb_device_t*)scanner->internal_dev_ptr);
 			break;
 	}
 }
@@ -271,6 +271,6 @@ int scanbtnd_exit(void)
 {
 	syslog(LOG_INFO, "epson-vphoto-backend: exit");
 	epsonvp_detach_scanners();
-	libusb_exit(libusb_handle);
+	scanbd_libusb_exit(libusb_handle);
 	return 0;
 }

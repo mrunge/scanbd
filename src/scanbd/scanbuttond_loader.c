@@ -42,7 +42,7 @@ int scanbtnd_init() {
         backends_dir = backends_dir_abs;
     }
     if (backends_dir) {
-        strncpy(lib_dir, backends_dir, PATH_MAX );
+        snprintf(lib_dir, PATH_MAX, "%s", backends_dir);
     }
 
 
@@ -64,7 +64,7 @@ int scanbtnd_init() {
 }
 
 void scanbtnd_set_libdir(const char* dir){
-    strncpy(lib_dir, dir, PATH_MAX);
+    snprintf(lib_dir, PATH_MAX, "%s", dir);
 }
 
 char *scanbtnd_get_lib_dir(void) {

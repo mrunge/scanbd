@@ -115,8 +115,8 @@ int artec_init_libusb(void)
 {
 	libusb_device_t* devices;
 
-	libusb_handle = libusb_init();
-	devices = libusb_get_devices(libusb_handle);
+	libusb_handle = scanbd_libusb_init();
+	devices = scanbd_libusb_get_devices(libusb_handle);
 	artec_scan_devices(devices);
 	return 0;
 }
@@ -126,7 +126,7 @@ int artec_control_msg(scanner_t* scanner, int requesttype, int request,
 {
 	switch (scanner->connection) {
 		case CONNECTION_LIBUSB:
-			return libusb_control_msg((libusb_device_t*)scanner->internal_dev_ptr,
+			return scanbd_libusb_control_msg((libusb_device_t*)scanner->internal_dev_ptr,
 									   requesttype, request, value, index, buffer,
 									   bytecount);
 			break;
@@ -156,8 +156,8 @@ int scanbtnd_rescan(void)
 
 	artec_detach_scanners();
 	artec_scanners = NULL;
-	libusb_rescan(libusb_handle);
-	devices = libusb_get_devices(libusb_handle);
+	scanbd_libusb_rescan(libusb_handle);
+	devices = scanbd_libusb_get_devices(libusb_handle);
 	artec_scan_devices(devices);
 	return 0;
 }
@@ -178,9 +178,9 @@ int scanbtnd_open(scanner_t* scanner)
 		case CONNECTION_LIBUSB:
 			// if devices have been added/removed, return -ENODEV to
 			// make scanbuttond update its device list
-			if (libusb_get_changed_device_count() != 0)
+			if (scanbd_libusb_get_changed_device_count() != 0)
 				return -ENODEV;
-			result = libusb_open((libusb_device_t*)scanner->internal_dev_ptr);
+			result = scanbd_libusb_open((libusb_device_t*)scanner->internal_dev_ptr);
 			break;
 	}
 	if (result == 0)
@@ -196,7 +196,7 @@ int scanbtnd_close(scanner_t* scanner)
 		return -EINVAL;
 	switch (scanner->connection) {
 		case CONNECTION_LIBUSB:
-			result = libusb_close((libusb_device_t*)scanner->internal_dev_ptr);
+			result = scanbd_libusb_close((libusb_device_t*)scanner->internal_dev_ptr);
 			break;
 	}
 	if (result == 0)
@@ -258,7 +258,7 @@ int scanbtnd_exit(void)
 {
 	syslog(LOG_INFO, "artec_eplus48u-backend: exit");
 	artec_detach_scanners();
-	libusb_exit(libusb_handle);
+	scanbd_libusb_exit(libusb_handle);
 	return 0;
 }
 

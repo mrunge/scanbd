@@ -124,8 +124,8 @@ int genesys_init_libusb(void)
 {
    libusb_device_t* devices = NULL;
    
-   libusb_handle = libusb_init();
-   devices = libusb_get_devices(libusb_handle);
+   libusb_handle = scanbd_libusb_init();
+   devices = scanbd_libusb_get_devices(libusb_handle);
    genesys_scan_devices(devices);
    return 0;
 }
@@ -152,8 +152,8 @@ int scanbtnd_rescan(void)
    
    genesys_detach_scanners();
    genesys_scanners = NULL;
-   libusb_rescan(libusb_handle);
-   devices = libusb_get_devices(libusb_handle);
+   scanbd_libusb_rescan(libusb_handle);
+   devices = scanbd_libusb_get_devices(libusb_handle);
    genesys_scan_devices(devices);
    return 0;
 }
@@ -174,9 +174,9 @@ int scanbtnd_open(scanner_t* scanner)
       case CONNECTION_LIBUSB:
 	 // if devices have been added/removed, return -ENODEV to
 	 // make scanbuttond update its device list
-	 if (libusb_get_changed_device_count() != 0)
+	 if (scanbd_libusb_get_changed_device_count() != 0)
 	    return -ENODEV;
-	 result = libusb_open((libusb_device_t*)scanner->internal_dev_ptr);
+	 result = scanbd_libusb_open((libusb_device_t*)scanner->internal_dev_ptr);
 	 break;
 	}
    if (result == 0)
@@ -192,7 +192,7 @@ int scanbtnd_close(scanner_t* scanner)
       return -EINVAL;
    switch (scanner->connection) {
       case CONNECTION_LIBUSB:
-	 result = libusb_close((libusb_device_t*)scanner->internal_dev_ptr);
+	 result = scanbd_libusb_close((libusb_device_t*)scanner->internal_dev_ptr);
 	 break;
    }
    if (result == 0)
@@ -218,7 +218,7 @@ int scanbtnd_get_button(scanner_t* scanner)
    // 40 0c 83 00 00 00 01 00  -> 0x6d
    bytes[0] = 0x6d;
    bytes[1] = 0x00; // not really needed, but just to be sure ;-)
-   num_bytes = libusb_control_msg((libusb_device_t*)scanner->internal_dev_ptr,
+   num_bytes = scanbd_libusb_control_msg((libusb_device_t*)scanner->internal_dev_ptr,
                                   0x40, 0x0c, 0x0083, 0x0000, (void *)bytes, 0x0001);
    
    if (num_bytes != 1) {
@@ -236,7 +236,7 @@ int scanbtnd_get_button(scanner_t* scanner)
    // returns 1f xored with the keys pressed
    // - this mean any key that is pressed gets it bit removed from 0x1f
    // - if multiple keys are pressed at the same time multiple bits will be removed
-   num_bytes = libusb_control_msg((libusb_device_t*)scanner->internal_dev_ptr,
+   num_bytes = scanbd_libusb_control_msg((libusb_device_t*)scanner->internal_dev_ptr,
 				  0xc0, 0x0c, 0x0084, 0x0000, (void *)bytes, 0x0001);
    if (num_bytes != 1) {
       syslog(LOG_WARNING, "genesys-backend: communication error: "
@@ -259,7 +259,7 @@ int scanbtnd_exit(void)
 {
    syslog(LOG_INFO, "genesys-backend: exit");
    genesys_detach_scanners();
-   libusb_exit(libusb_handle);
+   scanbd_libusb_exit(libusb_handle);
    return 0;
 }
 

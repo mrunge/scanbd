@@ -177,7 +177,7 @@ int scanbtnd_init(void)
 		syslog(LOG_ERR, "meta-backend: could not init module loader!");
 		return error;
 	}
-	libusb_handle = libusb_init();
+	libusb_handle = scanbd_libusb_init();
 	if (!libusb_handle) {
 		syslog(LOG_ERR, "meta-backend: could not init libusb!");
 		scanbtnd_loader_exit();
@@ -248,7 +248,7 @@ int scanbtnd_open(scanner_t* scanner)
 {
 	// if devices have been added/removed, return -ENODEV to
 	// make scanbuttond update its device list
-	if (libusb_get_changed_device_count() != 0) {
+	if (scanbd_libusb_get_changed_device_count() != 0) {
 		return -ENODEV;
 	}
 	backend_t* backend = meta_lookup_backend(scanner);
@@ -286,7 +286,7 @@ int scanbtnd_exit(void)
 	syslog(LOG_INFO, "meta-backend: exit");
 	meta_detach_scanners();
 	meta_detach_backends();
-	libusb_exit(libusb_handle);
+	scanbd_libusb_exit(libusb_handle);
 	scanbtnd_loader_exit();
 	return 0;
 }
